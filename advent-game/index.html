@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#07070d">
+<link rel="icon" href="data:,">
+<title>✦</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;background:#07070d;overflow:hidden;color:#f3e6c8;font-family:"IM Fell English",Georgia,serif}
+  #portal{position:fixed;inset:0;z-index:100;transition:opacity 1.2s ease}
+  #portal.gone{opacity:0;pointer-events:none}
+  #vortex{position:absolute;inset:0;width:100%;height:100%}
+  #gate{position:absolute;left:50%;top:var(--cy,50%);transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:14px;width:min(70vw,300px);text-align:center}
+  #gate .hint{font-style:italic;font-size:clamp(15px,3.6vw,18px);opacity:.85;letter-spacing:.3px;text-shadow:0 0 12px #000}
+  #word{width:100%;background:rgba(5,6,14,.55);border:none;border-bottom:2px solid rgba(232,196,110,.75);color:#ffe9b0;
+    font:inherit;font-size:clamp(22px,6vw,28px);text-align:center;padding:8px 6px 6px;outline:none;letter-spacing:2px;border-radius:10px 10px 2px 2px;
+    text-shadow:0 0 10px rgba(255,210,120,.7);caret-color:#ffd47a}
+  #word::placeholder{color:rgba(243,230,200,.35);letter-spacing:1px;font-style:italic}
+  #go{font-family:"IM Fell English SC",Georgia,serif;font-size:17px;letter-spacing:2px;color:#1b1206;background:linear-gradient(#f7dc95,#c99b45);
+    border:none;border-radius:999px;padding:9px 22px;cursor:pointer;box-shadow:0 0 18px rgba(255,200,100,.45),0 3px 0 #6b4c1d}
+  #go:active{transform:translateY(2px)}
+  #msg{min-height:1.4em;font-style:italic;font-size:15px;color:#ffc9a8;text-shadow:0 0 10px #000;transition:opacity .3s}
+  #gate.shake{animation:shake .45s}
+  @keyframes shake{20%,60%{transform:translate(calc(-50% - 9px),-50%)}40%,80%{transform:translate(calc(-50% + 9px),-50%)}}
+  #gate.away{opacity:0;transition:opacity .6s}
+</style>
+</head>
+<body>
+<div id="portal">
+  <canvas id="vortex"></canvas>
+  <form id="gate" autocomplete="off">
+    <div class="hint">Speak the word, and step through.</div>
+    <input id="word" type="password" placeholder="the word…" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-label="passcode">
+    <button id="go" type="submit">step through ✦</button>
+    <div id="msg"></div>
+  </form>
+</div>
+<script>
+(() => {
+  const SALT = '8ntSeu1nr/sFmwmo+cLCnA==', ITER = 250000, BUILD = 'mxnqr5s2';
+  const cv = document.getElementById('vortex'), g = cv.getContext('2d');
+  let W, H, R, cx, cy, dpr;
+  function size() {
+    dpr = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight;
+    cv.width = W * dpr; cv.height = H * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    R = Math.min(W * 0.46, H * 0.36, 260); cx = W / 2; cy = H < 560 ? H * 0.42 : H * 0.46;
+    document.getElementById('gate').style.setProperty('--cy', cy + 'px');
+  }
+  size(); addEventListener('resize', size);
+  const RUNES = 'ᚠᚢᚦᚨᚱᚲᚷᚹᚺᚾᛁᛃᛇᛈᛉᛊᛏᛒᛖᛗᛚᛜᛞᛟ✦❄';
+  const parts = Array.from({ length: 420 }, () => ({ a: Math.random() * 6.283, r: Math.random(), s: 0.4 + Math.random(), h: Math.random() }));
+  const snow = Array.from({ length: 90 }, () => ({ x: Math.random(), y: Math.random(), v: 0.02 + Math.random() * 0.05, s: 0.5 + Math.random() * 1.8 }));
+  let t = 0, last = performance.now(), mode = 'idle', modeT = 0, spin = 1, grow = 1, red = 0;
+  function frame(now) {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now; t += dt; modeT += dt;
+    if (mode === 'open') { spin += dt * 6; grow += dt * (0.6 + grow * 1.4); }
+    red = Math.max(0, red - dt * 1.5);
+    g.globalCompositeOperation = 'source-over';
+    const bg = g.createRadialGradient(cx, cy, 0, cx, cy, Math.max(W, H) * 0.8);
+    bg.addColorStop(0, '#141530'); bg.addColorStop(0.5, '#0a0b18'); bg.addColorStop(1, '#040408');
+    g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    // snow drifting toward the portal
+    g.fillStyle = 'rgba(230,235,255,.55)';
+    for (const f of snow) {
+      f.y += f.v * dt; f.x += Math.sin(t * 0.6 + f.y * 9) * 0.0006;
+      if (f.y > 1) { f.y = 0; f.x = Math.random(); }
+      g.beginPath(); g.arc(f.x * W, f.y * H, f.s, 0, 6.283); g.fill();
+    }
+    const rr = R * grow;
+    // outer glow
+    const glow = g.createRadialGradient(cx, cy, rr * 0.6, cx, cy, rr * 1.5);
+    glow.addColorStop(0, `rgba(${255},${180 - red * 80},${90 - red * 40},.28)`); glow.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = glow; g.fillRect(0, 0, W, H);
+    // the void
+    const v = g.createRadialGradient(cx, cy, 0, cx, cy, rr);
+    v.addColorStop(0, mode === 'open' ? `rgba(255,248,225,${Math.min(1, modeT * 0.6)})` : '#05050c');
+    v.addColorStop(0.75, '#0b0a1c'); v.addColorStop(1, 'rgba(40,30,70,.9)');
+    g.fillStyle = v; g.beginPath(); g.arc(cx, cy, rr, 0, 6.283); g.fill();
+    // swirling motes (log spiral, falling inward)
+    g.globalCompositeOperation = 'lighter';
+    for (const p of parts) {
+      p.r -= dt * 0.06 * p.s * spin; if (p.r < 0.05) { p.r = 1; p.a = Math.random() * 6.283; }
+      const a = p.a + t * 0.5 * spin * p.s + Math.log(p.r + 0.05) * 2.2;
+      const x = cx + Math.cos(a) * rr * p.r, y = cy + Math.sin(a) * rr * p.r * 0.96;
+      const hue = p.h < 0.55 ? 42 : p.h < 0.8 ? 190 : 280;
+      const al = (1 - p.r) * 0.9 * Math.min(1, p.r * 6);
+      g.fillStyle = `hsla(${red > 0.2 ? 8 : hue},90%,${65 + p.h * 15}%,${al})`;
+      g.beginPath(); g.arc(x, y, 1.1 + p.s * 1.4, 0, 6.283); g.fill();
+    }
+    // ring + runes
+    g.globalCompositeOperation = 'source-over';
+    g.lineWidth = 3; g.strokeStyle = `rgba(232,196,110,${0.85})`;
+    g.beginPath(); g.arc(cx, cy, rr, 0, 6.283); g.stroke();
+    g.lineWidth = 1; g.strokeStyle = 'rgba(232,196,110,.45)';
+    g.beginPath(); g.arc(cx, cy, rr + 26, 0, 6.283); g.stroke();
+    g.save(); g.translate(cx, cy); g.rotate(t * 0.12 * spin);
+    g.fillStyle = 'rgba(255,214,140,.9)'; g.font = `${Math.max(13, rr * 0.075)}px serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    const n = 36;
+    for (let i = 0; i < n; i++) {
+      g.save(); g.rotate((i / n) * 6.283); g.translate(0, -(rr + 13));
+      g.globalAlpha = 0.55 + 0.45 * Math.sin(t * 2 + i);
+      g.fillText(RUNES[i % RUNES.length], 0, 0); g.restore();
+    }
+    g.restore();
+    if (mode === 'open' && grow > 6) { g.fillStyle = `rgba(255,250,235,${Math.min(1, (grow - 6) / 4)})`; g.fillRect(0, 0, W, H); }
+    if (!stopped) requestAnimationFrame(frame);
+  }
+  let stopped = false;
+  requestAnimationFrame(frame);
+
+  // ---- passcode → key → decrypt the game ----
+  const fetchBin = (name) => fetch(name + '.bin?v=' + BUILD).then((r) => { if (!r.ok) throw new Error('missing ' + name); return r.arrayBuffer(); });
+  const corePromise = fetchBin('core');
+  corePromise.catch(() => {});
+  const salt = Uint8Array.from(atob(SALT), (c) => c.charCodeAt(0));
+  async function deriveKey(word) {
+    const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(word.trim().toLowerCase()), 'PBKDF2', false, ['deriveKey']);
+    return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: ITER, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+  }
+  async function decryptBytes(key, buf) {
+    const iv = new Uint8Array(buf, 0, 12), ct = new Uint8Array(buf, 12);
+    return crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, ct);
+  }
+  async function decrypt(key, buf) { return new TextDecoder().decode(await decryptBytes(key, buf)); }
+  async function importCode(code) {
+    const url = URL.createObjectURL(new Blob([code], { type: 'text/javascript' }));
+    try { return await import(url); } finally { setTimeout(() => URL.revokeObjectURL(url), 5000); }
+  }
+  const NOPE = ['The portal does not know that word.', 'The swirl swirls, unimpressed.', 'Close. (It was not close.)', 'The runes look at each other and shrug.', 'That word is for a different portal.'];
+  let nope = 0, busy = false;
+  const form = document.getElementById('gate'), word = document.getElementById('word'), msg = document.getElementById('msg');
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (busy || !word.value.trim()) return;
+    busy = true; msg.textContent = '…';
+    let code, key;
+    try {
+      if (!window.isSecureContext) throw new Error('insecure');
+      key = await deriveKey(word.value);
+      code = await decrypt(key, await corePromise);
+    } catch (err) {
+      busy = false; red = 1;
+      msg.textContent = err && err.message === 'insecure' ? 'This portal only opens over https.' : NOPE[nope++ % NOPE.length];
+      form.classList.remove('shake'); void form.offsetWidth; form.classList.add('shake');
+      word.select(); return;
+    }
+    word.blur(); msg.textContent = ''; form.classList.add('away');
+    mode = 'open'; modeT = 0;
+    window.__SMOT = {
+      dev: false, build: BUILD,
+      load: async (name) => importCode(await decrypt(key, await fetchBin(name))),
+      loadBin: async (name) => decryptBytes(key, await fetchBin(name)),
+      portalDone: () => { const p = document.getElementById('portal'); p.classList.add('gone'); setTimeout(() => { stopped = true; p.remove(); }, 1300); },
+    };
+    try { await importCode(code); }
+    catch (err) { console.error(err); msg.textContent = 'The portal hiccuped. Try reloading.'; form.classList.remove('away'); mode = 'idle'; grow = 1; spin = 1; busy = false; }
+  });
+  setTimeout(() => word.focus({ preventScroll: true }), 400);
+})();
+</script>
+</body>
+</html>
